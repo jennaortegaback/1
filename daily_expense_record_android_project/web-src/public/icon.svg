@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g fill="#ffffff">
+    <!-- Top bar of ₹ -->
+    <rect x="148" y="122" width="216" height="36" rx="18"/>
+    <!-- Middle bar of ₹ -->
+    <rect x="148" y="196" width="216" height="34" rx="17"/>
+    <!-- Curved bowl and diagonal leg of ₹ -->
+    <path d="M196 140 h60 c48 0 80 28 80 70 c0 44 -34 74 -84 74 h-44 l120 116 c9 9 9 23 0 32 c-9 9 -24 9 -33 0 l-142 -136 c-7 -7 -10 -16 -7 -25 c3 -9 11 -15 21 -15 h76 c28 0 46 -15 46 -40 c0 -24 -18 -38 -46 -38 h-47 z"/>
+  </g>
+</svg>
