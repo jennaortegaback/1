@@ -1,0 +1,114 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.dailyexpenserecord.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.dailyexpenserecord.app"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    def keystorePropsFile = rootProject.file("keystore.properties")
+    def keystoreProps = new Properties()
+    if (keystorePropsFile.exists()) {
+        keystorePropsFile.withInputStream { keystoreProps.load(it) }
+    }
+
+    def releaseStorePath = System.getenv("ANDROID_KEYSTORE_PATH") ?: keystoreProps.getProperty("storeFile")
+    def releaseStorePass = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: keystoreProps.getProperty("storePassword")
+    def releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: keystoreProps.getProperty("keyAlias")
+    def releaseKeyPass = System.getenv("ANDROID_KEY_PASSWORD") ?: keystoreProps.getProperty("keyPassword")
+    def releaseStoreFile = releaseStorePath ? file(releaseStorePath) : null
+    def hasReleaseKeystore = releaseStoreFile != null && releaseStoreFile.exists() &&
+            releaseStorePass && releaseKeyAlias && releaseKeyPass
+
+    if (hasReleaseKeystore) {
+        signingConfigs {
+            release {
+                storeFile releaseStoreFile
+                storePassword releaseStorePass
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Only attach release signing when a production keystore is configured.
+            // Never sign release builds with signingConfigs.debug (rejected by Google Play).
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.activity:activity:1.9.3'
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.12.1'
+
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.register('updateAssetIntegrity') {
+    description = 'Computes SHA-384 Subresource Integrity hashes for app.css and app.js and updates index.html.'
+    def assetsDir = file('src/main/assets')
+    def indexFile = new File(assetsDir, 'index.html')
+    def cssFile = new File(assetsDir, 'app.css')
+    def jsFile = new File(assetsDir, 'app.js')
+
+    inputs.files(cssFile, jsFile)
+    outputs.file(indexFile)
+
+    doLast {
+        if (!indexFile.exists() || !cssFile.exists() || !jsFile.exists()) {
+            return
+        }
+        def sha384 = { File f ->
+            def md = java.security.MessageDigest.getInstance('SHA-384')
+            return 'sha384-' + Base64.encoder.encodeToString(md.digest(f.bytes))
+        }
+        def cssHash = sha384(cssFile)
+        def jsHash = sha384(jsFile)
+
+        def html = indexFile.getText('UTF-8')
+        def updated = html
+                .replaceAll(
+                        /<link\s+rel="stylesheet"\s+href="\.\/app\.css"(?:\s+integrity="[^"]*")?\s*\/>/,
+                        "<link rel=\"stylesheet\" href=\"./app.css\" integrity=\"${cssHash}\" />"
+                )
+                .replaceAll(
+                        /<script\s+src="\.\/app\.js"\s+defer(?:\s+integrity="[^"]*")?><\/script>/,
+                        "<script src=\"./app.js\" defer integrity=\"${jsHash}\"></script>"
+                )
+        if (updated != html) {
+            indexFile.setText(updated, 'UTF-8')
+        }
+    }
+}
+
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    dependsOn('updateAssetIntegrity')
+}
