@@ -1,0 +1,14 @@
+# Local builds & IDE
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Production signing secrets (never commit keystores or passwords)
+keystore.properties
+*.jks
+*.keystore
+*.p12
